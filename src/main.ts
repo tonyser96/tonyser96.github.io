@@ -86,24 +86,31 @@ function addOverlays(): void {
   const state: ExpressionSpecification = ["get", "state"];
   const dotColor: ExpressionSpecification = ["case", ["get", "dim"], p.dim, ["==", state, "match"], p.ok, p.pin];
   const dotRadius: ExpressionSpecification = ["case", ["get", "dim"], 2.6,
-    ["match", state, "nearest", 7, "match", 7, "sel", 6, "near", 4.8, 3.4]];
+    ["match", state, "nearest", 8.5, "match", 8.5, "sel", 6, "near", 4.8, 3.4]];
   const font = (f: string) => [f];
   const layers: LayerSpecification[] = [
     {
-      id: "lines", type: "line", source: "lines",
+      id: "lines", type: "line", source: "lines", filter: ["!", ["get", "active"]],
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": p.pin, "line-width": ["case", ["==", ["get", "rank"], 0], 2.6, 1.8],
-        "line-opacity": ["case", ["==", ["get", "rank"], 0], 1, 0.6], "line-dasharray": [0.1, 2.2],
-      },
+      paint: { "line-color": p.pin, "line-width": 1.6, "line-opacity": 0.4, "line-dasharray": [0.1, 2.2] },
     },
     {
-      id: "line-km", type: "symbol", source: "lines",
+      id: "line-km", type: "symbol", source: "lines", filter: ["!", ["get", "active"]],
       layout: {
         "symbol-placement": "line-center", "text-field": ["concat", ["get", "km"], " km"],
-        "text-font": font("Noto Sans Italic"), "text-size": 12.5, "text-allow-overlap": true,
+        "text-font": font("Noto Sans Italic"), "text-size": 12, "text-allow-overlap": true,
       },
-      paint: { "text-color": p.pin, "text-halo-color": p.panel, "text-halo-width": 3 },
+      paint: { "text-color": p.pin, "text-opacity": 0.65, "text-halo-color": p.panel, "text-halo-width": 3 },
+    },
+    {
+      id: "line-active-casing", type: "line", source: "lines", filter: ["get", "active"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": p.land, "line-width": 9, "line-opacity": 0.9 },
+    },
+    {
+      id: "line-active", type: "line", source: "lines", filter: ["get", "active"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": p.label, "line-width": 4 },
     },
     {
       id: "phys-line", type: "line", source: "phys", filter: ["==", ["geometry-type"], "LineString"],
@@ -123,9 +130,9 @@ function addOverlays(): void {
       paint: { "text-color": p.warn, "text-halo-color": p.land, "text-halo-width": 2 },
     },
     {
-      id: "srv-ring", type: "circle", source: "servers", filter: ["in", state, ["literal", ["match", "sel"]]],
+      id: "srv-ring", type: "circle", source: "servers", filter: ["in", state, ["literal", ["match", "sel", "nearest"]]],
       paint: {
-        "circle-radius": ["match", state, "match", 12, 11] as ExpressionSpecification, "circle-color": "rgba(0,0,0,0)",
+        "circle-radius": ["match", state, "nearest", 13, "match", 12, 11] as ExpressionSpecification, "circle-color": "rgba(0,0,0,0)",
         "circle-stroke-width": 1.3, "circle-stroke-color": ["case", ["==", state, "match"], p.ok, p.pin],
       },
     },
@@ -165,17 +172,27 @@ function addOverlays(): void {
 
 map.on("style.load", addOverlays);
 
+/** The server whose line and distance are emphasised: the chosen one, else the nearest. */
+function active(): Server | null {
+  if (selected && hits.some((h) => h.s === selected)) return selected;
+  return hits[0]?.s ?? null;
+}
+
+const kmPill = document.createElement("div");
+kmPill.className = "km-pill";
+const kmMarker = new maplibregl.Marker({ element: kmPill });
+
 function updateOverlays(): void {
   const src = (id: string) => map.getSource(id) as GeoJSONSource | undefined;
   const servSrc = src("servers");
   if (!servSrc) return;
+  const act = active();
   servSrc.setData({
     type: "FeatureCollection",
     features: servers.map((s) => {
       const i = hits.findIndex((h) => h.s === s);
       let st = "none";
-      if (i === 0) st = hits[0].match ? "match" : "nearest";
-      else if (i > 0) st = hits[i].match ? "match" : "near";
+      if (i >= 0) st = hits[i].match ? "match" : s === act ? "nearest" : "near";
       else if (s === selected) st = "sel";
       return {
         type: "Feature",
@@ -187,16 +204,24 @@ function updateOverlays(): void {
 
   const lines: Feature[] = [];
   const phys: Feature[] = [];
+  let pillAt: [number, number] | null = null;
   if (place) {
     hits.forEach((h, rank) => {
       if (h.match) return;
+      const coords = arc(place!.lon, place!.lat, h.s.lon, h.s.lat);
+      const isActive = h.s === act;
+      if (isActive) {
+        pillAt = coords[Math.floor(coords.length / 2)];
+        kmPill.textContent = `${fmt(h.d)} km · ~${pingEstimate(h.dp)} ms`;
+      }
       lines.push({
         type: "Feature",
-        geometry: { type: "LineString", coordinates: arc(place!.lon, place!.lat, h.s.lon, h.s.lat) },
-        properties: { rank, km: fmt(h.d) },
+        geometry: { type: "LineString", coordinates: coords },
+        properties: { rank, km: fmt(h.d), active: isActive },
       });
     });
   }
+  if (pillAt) kmMarker.setLngLat(pillAt).addTo(map); else kmMarker.remove();
   const showPhys = new Set<Server>(hits.map((h) => h.s));
   if (selected) showPhys.add(selected);
   for (const s of showPhys) {
@@ -256,14 +281,19 @@ function clearPlace(): void {
 function compute(): void {
   if (!place) return;
   const p = place;
-  hits = servers
+  const all: Hit[] = servers
     .filter(isVisible)
     .map((s) => {
       const d = km(p.lat, p.lon, s.lat, s.lon);
       return { s, d, dp: s.phys ? km(p.lat, p.lon, s.phys.lat, s.phys.lon) : d, match: d < 25 && p.kind === 0 };
     })
-    .sort((a, b) => a.d - b.d)
-    .slice(0, NEAREST_COUNT);
+    .sort((a, b) => a.d - b.d);
+  hits = all.slice(0, NEAREST_COUNT);
+  // If every result is virtual, add a 7th entry: the nearest server that is physically there.
+  if (hits.length && hits.every((h) => h.s.virtual)) {
+    const phys = all.slice(NEAREST_COUNT).find((h) => !h.s.virtual);
+    if (phys) hits.push({ ...phys, extra: true });
+  }
   pinLabel.style.display = hits[0]?.match ? "none" : "";
   render();
 }
@@ -397,8 +427,12 @@ function focusServer(s: Server): void {
   const sc = $("list").scrollTop;
   render();
   $("list").scrollTop = sc;
-  if (s.phys) fitTo([[s.lon, s.lat], [s.phys.lon, s.phys.lat]]);
-  else map.flyTo({ center: [s.lon, s.lat] as LngLatLike, zoom: Math.max(map.getZoom(), place ? 4.2 : 4.6), duration: 900 });
+  if (place) {
+    const pts: [number, number][] = [[place.lon, place.lat], [s.lon, s.lat]];
+    if (s.phys) pts.push([s.phys.lon, s.phys.lat]);
+    fitTo(pts);
+  } else if (s.phys) fitTo([[s.lon, s.lat], [s.phys.lon, s.phys.lat]]);
+  else map.flyTo({ center: [s.lon, s.lat] as LngLatLike, zoom: Math.max(map.getZoom(), 4.6), duration: 900 });
 }
 
 // ---------------------------------------------------------------- strip and list
@@ -407,7 +441,8 @@ const vtag = (s: Server) => (s.virtual ? '<span class="vt">VIRTUAL</span>' : "")
 
 function chip(h: Hit, i: number): string {
   const s = h.s;
-  return `<div class="chip${h.match ? " match" : ""}" data-k="${s.id}"><small>${i + 1}${i ? "" : " · nearest"}</small>` +
+  const label = h.extra ? "Nearest physical server" : `${i + 1}${i ? "" : " · nearest"}`;
+  return `<div class="chip r${i}${h.extra ? " extra" : ""}${h.match ? " match" : ""}${s === active() ? " active" : ""}" data-k="${s.id}"><small>${label}</small>` +
     `<b>${esc(s.city)}${vtag(s)}</b>` +
     `<div class="d">${h.match ? "In this city" : `${fmt(h.d)} km · ~${pingEstimate(h.dp)} ms`}</div>` +
     (s.phys ? `<div class="ph">Physically in ${esc(s.phys.name)} · ${fmt(h.dp)} km</div>` : "") + "</div>";
@@ -421,7 +456,7 @@ function row(s: Server, i?: number, h?: Hit): string {
     : `<span class="dot" style="background:${dotColor(s.load)}"></span>${s.load}%`;
   return `<div class="item${h?.match ? " match" : ""}${s === selected ? " sel" : ""}" data-k="${s.id}">` +
     `<span class="rank">${i === undefined ? "" : i + 1}</span>` +
-    `<div class="nm"><b>${esc(s.city)}, ${esc(s.cc)}</b>${vtag(s)}` +
+    `<div class="nm"><b>${esc(s.city)}, ${esc(s.cc)}</b>${vtag(s)}${h?.extra ? '<span class="vt phys">NEAREST PHYSICAL</span>' : ""}` +
     `<span class="h">${esc(host)}${s.staticCount ? ` · ${s.staticCount} static IPs` : ""}</span>` +
     (s.phys ? `<span class="ph">Physically in ${esc(s.phys.name)}${h ? ` · ${fmt(h.dp)} km` : ""}</span>` : "") + "</div>" +
     `<span><button class="ib" data-h="${esc(s.host)}">Copy</button>` +
@@ -435,9 +470,12 @@ function render(): void {
   if (!servers.length) {
     $("strip").innerHTML = '<div class="chip"><small>Loading</small><b>Server locations…</b></div>';
   } else if (place) {
-    $("strip").innerHTML = hits.slice(0, 3).map(chip).join("") +
-      `<div class="chip more" data-act="all"><small>+${Math.max(0, hits.length - 3)} more</small><b>See all</b></div>`;
+    const shown = hits.map((h, i) => ({ h, i })).filter(({ h, i }) => i < 3 || h.extra);
+    $("strip").className = "strip" + (hits.some((h) => h.extra) ? " hx" : "");
+    $("strip").innerHTML = shown.map(({ h, i }) => chip(h, i)).join("") +
+      `<div class="chip more" data-act="all"><small>+${hits.length - shown.length} more</small><b>See all</b></div>`;
   } else {
+    $("strip").className = "strip";
     $("strip").innerHTML = `<div class="chip" data-act="all"><small>Browse</small><b>All locations (${visible.length})</b>` +
       '<div class="d">Search above, or click the map to drop a pin</div></div>';
   }

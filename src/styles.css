@@ -34,6 +34,8 @@ input::placeholder{color:var(--mut)}
 .chip b{display:block;font:italic 600 19px var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .chip .d{font:500 12.5px var(--mono);margin-top:2px}
 .chip .ph{font:500 11px var(--sans);color:var(--warn);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{transition:transform .15s,box-shadow .15s}
+.chip.active{border-color:var(--txt);box-shadow:inset 0 0 0 1.5px var(--txt),0 8px 20px var(--shadow);transform:translateY(-3px)}
 .chip.match{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok),0 6px 16px var(--shadow)}
 .chip.match b{background:linear-gradient(transparent 58%,var(--hl) 58%);display:inline-block;max-width:100%}
 .chip.more{flex:.55;display:flex;flex-direction:column;justify-content:center}
@@ -66,8 +68,12 @@ input::placeholder{color:var(--mut)}
 .place-pin i::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px solid var(--place);animation:pulse 1.6s ease-out 2}
 .place-pin span{position:absolute;left:12px;top:-24px;white-space:nowrap;font:italic 600 16px var(--serif);color:var(--place);text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land)}
 @keyframes pulse{from{transform:scale(.4);opacity:.9}to{transform:scale(2.2);opacity:0}}
-@media(max-width:700px){.sheet{left:8px;right:8px;width:auto;top:auto;height:58vh;bottom:8px}.strip .chip:nth-child(3){display:none}.zoom{display:none}}
+@media(max-width:700px){.sheet{left:8px;right:8px;width:auto;top:auto;height:58vh;bottom:8px}.zoom{display:none}}
 @media(prefers-reduced-motion:reduce){.place-pin i::after{animation:none}}
 .legacy{position:fixed;left:14px;bottom:8px;z-index:2;font:400 10.5px var(--sans);color:var(--mut);opacity:.8;text-decoration:none}
 .legacy:hover{text-decoration:underline;opacity:1}
 .credit{margin:12px 0 0;font:400 10.5px/1.4 var(--sans);color:var(--mut)}.credit a{color:inherit}
+.km-pill{background:var(--txt);color:var(--panel);font:italic 700 18px var(--serif);padding:5px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px var(--shadow);pointer-events:none}
+.vt.phys{color:var(--ok);border-color:var(--ok)}
+.chip.extra small{color:var(--ok)}
+@media(max-width:700px){.strip .chip.r2{display:none}.strip.hx .chip.r1{display:none}}

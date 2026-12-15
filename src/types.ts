@@ -38,4 +38,6 @@ export interface Hit {
   /** km to the physical host for virtual servers (equals d otherwise) */
   dp: number;
   match: boolean;
+  /** the extra 7th entry: nearest physical server when all six results are virtual */
+  extra?: boolean;
 }
