@@ -51,12 +51,35 @@ def merge(entries: list[dict]) -> list[dict]:
     return out
 
 
+def comparable(servers: list[dict]) -> list[dict]:
+    """The location data without `load`, which changes every few minutes and is fetched live by the page."""
+    return [{k: v for k, v in s.items() if k != "load"} for s in servers]
+
+
+def describe_changes(old: list[dict], new: list[dict]) -> str:
+    key = lambda s: f"{s['city']}, {s['cc']}"
+    before, after = {key(s): s for s in old}, {key(s): s for s in new}
+    added, removed = sorted(after.keys() - before.keys()), sorted(before.keys() - after.keys())
+    edited = sorted(k for k in before.keys() & after.keys() if comparable([before[k]]) != comparable([after[k]]))
+    parts = []
+    if added: parts.append("added " + ", ".join(added))
+    if removed: parts.append("removed " + ", ".join(removed))
+    if edited: parts.append("changed " + ", ".join(edited))
+    return "; ".join(parts)
+
+
 def main() -> int:
     entries = fetch()
     if len(entries) < 100:  # sanity check: refuse to overwrite good data with a broken feed
         print(f"Feed returned only {len(entries)} entries; leaving servers.json untouched", file=sys.stderr)
         return 1
     servers = merge(entries)
+    if OUT.exists():
+        old = json.loads(OUT.read_text(encoding="utf-8")).get("servers", [])
+        if comparable(old) == comparable(servers):
+            print(f"Checked {len(entries)} feed entries ({len(servers)} locations): no changes, servers.json left as is")
+            return 0
+        print("Changes: " + describe_changes(old, servers))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps(
