@@ -70,3 +70,4 @@ input::placeholder{color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.place-pin i::after{animation:none}}
 .legacy{position:fixed;left:14px;bottom:8px;z-index:2;font:400 10.5px var(--sans);color:var(--mut);opacity:.8;text-decoration:none}
 .legacy:hover{text-decoration:underline;opacity:1}
+.credit{margin:12px 0 0;font:400 10.5px/1.4 var(--sans);color:var(--mut)}.credit a{color:inherit}
