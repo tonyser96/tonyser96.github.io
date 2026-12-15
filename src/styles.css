@@ -77,3 +77,8 @@ input::placeholder{color:var(--mut)}
 .vt.phys{color:var(--ok);border-color:var(--ok)}
 .chip.extra small{color:var(--ok)}
 @media(max-width:700px){.strip .chip.r2{display:none}.strip.hx .chip.r1{display:none}}
+.target-pin{position:relative;width:0;height:0;pointer-events:none}
+.target-pin i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;box-sizing:border-box;border:3.5px solid var(--txt);background:var(--land);box-shadow:0 0 0 3px var(--land),0 3px 10px var(--shadow)}
+.target-pin i::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--txt)}
+.target-pin span{position:absolute;left:22px;top:-15px;white-space:nowrap;background:var(--txt);color:var(--panel);font:italic 700 16px/1 var(--serif);padding:7px 12px;border-radius:999px;box-shadow:0 3px 10px var(--shadow)}
+.target-pin.match i{border-color:var(--ok)}.target-pin.match i::after{background:var(--ok)}.target-pin.match span{background:var(--ok);color:var(--panel)}

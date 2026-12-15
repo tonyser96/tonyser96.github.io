@@ -155,7 +155,7 @@ function addOverlays(): void {
     },
     {
       id: "srv-label-hi", type: "symbol", source: "servers",
-      filter: ["!=", state, "none"],
+      filter: ["==", state, "near"],
       layout: {
         "text-field": ["get", "city"], "text-font": ["case", ["==", state, "match"], ["literal", ["Noto Sans Bold"]], ["literal", ["Noto Sans Italic"]]],
         "text-size": 14, "text-anchor": "left", "text-offset": [1, 0], "text-allow-overlap": true,
@@ -181,6 +181,13 @@ function active(): Server | null {
 const kmPill = document.createElement("div");
 kmPill.className = "km-pill";
 const kmMarker = new maplibregl.Marker({ element: kmPill });
+
+/** Big ringed pin plus a name label on the chosen server, so it is obvious where the line ends. */
+const targetEl = document.createElement("div");
+targetEl.className = "target-pin";
+targetEl.innerHTML = "<i></i><span></span>";
+const targetLabel = targetEl.querySelector("span") as HTMLSpanElement;
+const targetMarker = new maplibregl.Marker({ element: targetEl });
 
 function updateOverlays(): void {
   const src = (id: string) => map.getSource(id) as GeoJSONSource | undefined;
@@ -222,6 +229,12 @@ function updateOverlays(): void {
     });
   }
   if (pillAt) kmMarker.setLngLat(pillAt).addTo(map); else kmMarker.remove();
+  const target = place ? act : selected;
+  if (target && isVisible(target)) {
+    targetLabel.textContent = target.city;
+    targetEl.classList.toggle("match", hits.some((h) => h.s === target && h.match));
+    targetMarker.setLngLat([target.lon, target.lat]).addTo(map);
+  } else targetMarker.remove();
   const showPhys = new Set<Server>(hits.map((h) => h.s));
   if (selected) showPhys.add(selected);
   for (const s of showPhys) {
