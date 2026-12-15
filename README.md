@@ -1,35 +1,29 @@
 # Surfshark server map
 
-An interactive map of Surfshark server locations with nearest-server search. Live at the root of this
-GitHub Pages site; the map app is at `/surfshark/`. An independent project, not affiliated with Surfshark.
+**Find the nearest Surfshark server to anywhere.**
+Live at **https://tonyser96.github.io/surfshark/**
 
-## Features
-- Search any city, region or country (bundled list of ~29,000 places, with a free geocoder fallback),
-  or click the map to drop a pin anywhere. The six nearest servers are ranked by great-circle distance.
-- Dotted lines with distances, an estimated ping, and green highlighting when a server is in the searched city.
-- Virtual servers shown as hollow pins. Favorites, server-type filters, share links, light/dark themes.
-- Live load fetched in the browser from Surfshark's feed, with a weekly saved copy as a fallback.
+An interactive map of every Surfshark server location. Search a place, or drop a pin anywhere, and see the closest servers ranked by distance. An independent project, not affiliated with Surfshark.
 
-## Develop
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm run build      # type-check and build into dist/
-```
+## How to use it
+- **Search:** type any city, region or country in the search bar (press `/` to jump to it). Pick a suggestion, or choose "Search more places" for anything not listed.
+- **Drop a pin:** click anywhere on the map, even in the middle of the ocean.
+- **Read the results:** the map draws dotted lines to the six nearest server locations, with the distance on each. The strip at the bottom lists the closest three with an estimated ping. Choose one (a chip, a list row, or a pin on the map) to highlight its line, distance and pin. **See all** opens the full list.
+- **Exact matches:** if a server is in the city you searched, it is highlighted in green.
+- **Virtual servers:** hollow pins and a VIRTUAL tag mark locations that are not physically where they say. If all six results are virtual, a seventh row shows the nearest physical server.
+- **Menu (☰):** filter by server type (standard, static IP, obfuscated), show only favorites, copy a share link to your current search, and switch between light, dark or system theme.
+- **Favorites:** star a location in the list. Favorites are saved in your browser only.
+- **Copy a hostname:** use Copy on any row of the list.
 
-## Data
-| File | Made by | Notes |
-| --- | --- | --- |
-| `public/data/servers.json` | `scripts/update_servers.py` | Weekly GitHub Action (`update-data.yml`), or run it by hand. One entry per unique city. |
-| `public/data/places.json` | `scripts/build_places.mjs` | Search suggestions: cities 15k+ people, regions, countries. Rarely needs rebuilding. |
-| `public/data/physical.json` | by hand | Surfshark's feed does not say where a *virtual* server physically runs. Add `"<hostname>": {"name": "Dubai, AE", "lat": 25.2, "lon": 55.27}` to show it. |
+## About the data
+- Server locations come from Surfshark's public server list and are refreshed weekly. Server load is fetched live when the page opens.
+- Distances are straight-line (great-circle). Ping is an estimate from distance, not a measurement.
+- Surfshark does not publish where virtual servers physically run, so that is not shown yet.
 
-The server feed (`api.surfshark.com/v4/server/clusters/all`) is unofficial and undocumented, so it may change.
-
-## Deploy
-Pushing to `main` builds and deploys with `deploy.yml`. In the repository settings, Pages must use
-**Source: GitHub Actions**. The previous version of this site is kept on the `archive` branch and as a static copy at `/legacy/`.
+## Privacy
+No accounts and no tracking scripts. The map tiles come from OpenFreeMap, so they see your IP address like any website you load from. Text you type is sent to a third-party place-lookup service (Photon) only if you choose "Search more places".
 
 ## Credits
-Map tiles by [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-Place data from [GeoNames](https://www.geonames.org) via `all-the-cities` and `country-state-city`.
+Map tiles by [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Place names from [GeoNames](https://www.geonames.org) (CC BY 4.0).
+
+For developers (running it locally, how the data updates, deploying): see [docs/DEVELOPING.md](docs/DEVELOPING.md).
