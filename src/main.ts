@@ -448,6 +448,58 @@ function focusServer(s: Server): void {
   else map.flyTo({ center: [s.lon, s.lat] as LngLatLike, zoom: Math.max(map.getZoom(), 4.6), duration: 900 });
 }
 
+// ---------------------------------------------------------------- typed search hints
+/** Neutral example searches: tech hubs, internet hubs and well-known landmarks. [label, lat, lon] */
+const HINTS: [string, number, number][] = [
+  ["Silicon Valley", 37.39, -122.08], ["Redmond, Washington", 47.674, -122.121], ["Cupertino", 37.323, -122.032],
+  ["Bangalore", 12.97, 77.59], ["Tallinn", 59.437, 24.754], ["Netflix HQ, Los Gatos", 37.236, -121.962],
+  ["Spotify HQ, Stockholm", 59.333, 18.065], ["Ashburn, the data center capital", 39.044, -77.487],
+  ["Frankfurt, a major internet hub", 50.111, 8.682], ["Amsterdam", 52.368, 4.904],
+  ["Eiffel Tower", 48.858, 2.295], ["Statue of Liberty", 40.689, -74.044], ["Sydney Opera House", -33.857, 151.215],
+  ["Machu Picchu", -13.163, -72.545], ["Mount Fuji", 35.361, 138.727], ["Taj Mahal", 27.175, 78.042],
+  ["Colosseum, Rome", 41.89, 12.492], ["Big Ben", 51.501, -0.125], ["Golden Gate Bridge", 37.82, -122.478],
+  ["Table Mountain", -33.963, 18.41], ["Christ the Redeemer", -22.952, -43.211], ["Niagara Falls", 43.096, -79.038],
+  ["Santorini", 36.393, 25.462], ["Northern lights in Tromsø", 69.649, 18.955], ["Uluru", -25.344, 131.037],
+  ["Angkor Wat", 13.413, 103.867], ["Mount Kilimanjaro", -3.067, 37.356], ["Blue Lagoon, Iceland", 63.88, -22.45],
+  ["Burj Khalifa", 25.197, 55.274], ["Banff National Park", 51.178, -115.571],
+];
+const DEFAULT_HINT = "Search above, or click the map to drop a pin";
+let hintIndex = -1;
+let hintText = "";
+
+function hintHtml(): string {
+  return hintIndex >= 0
+    ? `<button class="hint" data-hint="${hintIndex}">Try: ${esc(hintText)}<i class="caret"></i></button>`
+    : esc(DEFAULT_HINT);
+}
+
+function paintHint(): void {
+  const box = document.getElementById("hintbox");
+  if (box) box.innerHTML = hintHtml();
+}
+
+function runHints(): void {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  void (async () => {
+    await wait(3500);
+    let last = -1;
+    for (;;) {
+      if (place || document.hidden || document.activeElement === qEl) { await wait(2000); continue; }
+      let i = Math.floor(Math.random() * HINTS.length);
+      if (i === last) i = (i + 1) % HINTS.length;
+      last = i;
+      hintIndex = i;
+      for (let n = 1; n <= HINTS[i][0].length; n++) { hintText = HINTS[i][0].slice(0, n); paintHint(); await wait(55); }
+      await wait(4000);
+      for (let n = HINTS[i][0].length - 1; n >= 0; n--) { hintText = HINTS[i][0].slice(0, n); paintHint(); await wait(25); }
+      hintIndex = -1; hintText = "";
+      paintHint();
+      await wait(6000 + Math.random() * 6000);
+    }
+  })();
+}
+
 // ---------------------------------------------------------------- strip and list
 const dotColor = (l: number) => (l < 40 ? "var(--ok)" : l < 65 ? "var(--warn)" : "var(--bad)");
 const vtag = (s: Server) => (s.virtual ? '<span class="vt">VIRTUAL</span>' : "");
@@ -490,7 +542,7 @@ function render(): void {
   } else {
     $("strip").className = "strip";
     $("strip").innerHTML = `<div class="chip" data-act="all"><small>Browse</small><b>All locations (${visible.length})</b>` +
-      '<div class="d">Search above, or click the map to drop a pin</div></div>';
+      `<div class="d" id="hintbox">${hintHtml()}</div></div>`;
   }
   if (place) {
     $("tt").textContent = "Nearest to " + place.name;
@@ -505,6 +557,14 @@ function render(): void {
 }
 
 $("strip").addEventListener("click", (e) => {
+  const hintBtn = (e.target as HTMLElement).closest<HTMLElement>(".hint");
+  if (hintBtn) {
+    const h = HINTS[+hintBtn.dataset.hint!];
+    qEl.value = h[0];
+    $("x").style.display = "block";
+    setPlace({ name: h[0], lat: h[1], lon: h[2], kind: 3 });
+    return;
+  }
   const c = (e.target as HTMLElement).closest<HTMLElement>(".chip");
   if (!c) return;
   if (c.dataset.act === "all") $("sheet").classList.add("open");
@@ -581,3 +641,4 @@ async function boot(): Promise<void> {
   }
 }
 void boot();
+runHints();
