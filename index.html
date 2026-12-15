@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Surfshark server map</title>
+  <meta name="description" content="An interactive map of Surfshark VPN server locations. Search any place and find the nearest servers by distance.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%23c8412b'/><circle cx='16' cy='16' r='4' fill='%23f1ead7'/></svg>">
+  <script type="module" src="/src/home.ts"></script>
+</head>
+<body class="home">
+  <header class="top">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand">Projects</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="copy">
+        <p class="eyebrow">Featured project</p>
+        <h1>Find the nearest Surfshark server to anywhere.</h1>
+        <p class="lede">An interactive map of every Surfshark server location. Search a city, a region or a country, or drop a pin anywhere, and see the closest servers ranked by distance.</p>
+        <p class="cta">
+          <a class="button" href="/surfshark/">Open the map <span aria-hidden="true">→</span></a>
+        </p>
+      </div>
+      <a class="art" href="/surfshark/" tabindex="-1" aria-hidden="true"><img src="/hero.svg" alt="" width="1000" height="576"></a>
+    </section>
+
+    <section class="features" aria-labelledby="f">
+      <h2 id="f">What it does</h2>
+      <ul>
+        <li><h3>Search anything</h3><p>Cities, regions and countries, with instant suggestions. Or click the map to drop a pin in the middle of nowhere.</p></li>
+        <li><h3>Nearest servers, by distance</h3><p>The six closest locations, with dotted lines on the map, great-circle kilometres and an estimated ping.</p></li>
+        <li><h3>Exact matches stand out</h3><p>If a server is in the city you searched, it is highlighted in green and the rest are ranked behind it.</p></li>
+        <li><h3>Virtual servers marked</h3><p>Hollow pins show virtual locations, so you know which ones are not physically where they say.</p></li>
+        <li><h3>Live load</h3><p>Current server load is fetched when the page opens, with a saved copy that refreshes weekly as a fallback.</p></li>
+        <li><h3>Favorites, filters, sharing</h3><p>Star locations, filter by server type, copy a share link, and switch between light and dark themes.</p></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>An independent project, not affiliated with or endorsed by Surfshark. Server data comes from Surfshark's public server list.</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://openfreemap.org">OpenFreeMap</a>. No accounts, no tracking scripts.</p>
+  </footer>
+</body>
+</html>
